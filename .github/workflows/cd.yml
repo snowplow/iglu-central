@@ -5,9 +5,16 @@ on:
     tags:
       - 'r*'
 
+permissions:
+  contents: read
+
 jobs:
   cd:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # OIDC token for the jsonpaths upload role
+      id-token: write
     steps:
       - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
 
@@ -34,11 +41,16 @@ jobs:
         with:
           packages: awscli
 
+      - name: Configure AWS credentials
+        if: steps.tag_check.outputs.exit_code == 0
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        with:
+          role-to-assume: arn:aws:iam::889434468096:role/IgluCentralJsonpathsRelease
+          aws-region: eu-west-1
+
       - name: Deploy
         if: steps.tag_check.outputs.exit_code == 0
         env:
-          AWS_SHA_ACCESS_KEY_ID: ${{ secrets.AWS_SHA_ACCESS_KEY_ID }}
-          AWS_SHA_SECRET_ACCESS_KEY: ${{ secrets.AWS_SHA_SECRET_ACCESS_KEY }}
           IGLU_SERVER_EU1_APIKEY: ${{ secrets.IGLU_SERVER_EU1_APIKEY }}
           IGLU_SERVER_EU2_APIKEY: ${{ secrets.IGLU_SERVER_EU2_APIKEY }}
         run: ./.github/scripts/push.bash
