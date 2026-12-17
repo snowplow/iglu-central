@@ -11,6 +11,10 @@ permissions:
 jobs:
   cd:
     runs-on: ubuntu-latest
+    # Release gate: one of the Data Processing release approvers must approve the run. Only r*
+    # tags can deploy to this environment, the jsonpaths role trusts only this environment, and
+    # the Iglu Server API keys are environment secrets.
+    environment: release
     permissions:
       contents: read
       # OIDC token for the jsonpaths upload role
