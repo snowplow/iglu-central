@@ -17,7 +17,7 @@ jobs:
       # OIDC token for the dev mirror upload role
       id-token: write
     steps:
-      - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Lint
         run: ./.github/scripts/lint.bash
@@ -26,7 +26,7 @@ jobs:
       # gives pull requests from forks no OIDC token, so they skip it.
       - name: Configure AWS credentials
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::889434468096:role/IgluCentralDevMirror
           aws-region: us-east-1
