@@ -9,7 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  # Runs before the approval wait. is_release_tag.bash needs the tag to be at the tip of master,
+  # and master can move while a release waits for approval, so checking it after approval could
+  # fail a valid release (and every retry). A tag that isn't at the master tip fails this job,
+  # so the release never asks for approval.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
+
+      - name: is_release_tag check
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: ./.github/scripts/is_release_tag.bash "$RELEASE_TAG"
+
   cd:
+    needs: check
     runs-on: ubuntu-latest
     # Release gate: one of the Data Processing release approvers must approve the run. Only r*
     # tags can deploy to this environment, the jsonpaths role trusts only this environment, and
@@ -22,38 +39,17 @@ jobs:
     steps:
       - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
 
-      - name: Extract tag version from ref
-        id: get_version
-        run: echo ::set-output name=VERSION::${GITHUB_REF/refs\/tags\//}
-
-      - name: is_release_tag check
-        id: tag_check
-        env:
-          RELEASE_TAG: ${{ steps.get_version.outputs.VERSION }}
-        run: |
-          ./.github/scripts/is_release_tag.bash $RELEASE_TAG
-          echo ::set-output name=exit_code::$?
-
-      - name: Debug is_release_tag check
-        env:
-          IS_RELEASE_TAG: ${{ steps.tag_check.outputs.exit_code }}
-        run: |
-          echo "is_release_tag: $IS_RELEASE_TAG"
-
       - uses: BSFishy/pip-action@8f2d471d809dc20b6ada98c91910b6ae6243f318 # v1
-        if: steps.tag_check.outputs.exit_code == 0
         with:
           packages: awscli
 
       - name: Configure AWS credentials
-        if: steps.tag_check.outputs.exit_code == 0
         uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
         with:
           role-to-assume: arn:aws:iam::889434468096:role/IgluCentralJsonpathsRelease
           aws-region: eu-west-1
 
       - name: Deploy
-        if: steps.tag_check.outputs.exit_code == 0
         env:
           IGLU_SERVER_EU1_APIKEY: ${{ secrets.IGLU_SERVER_EU1_APIKEY }}
           IGLU_SERVER_EU2_APIKEY: ${{ secrets.IGLU_SERVER_EU2_APIKEY }}
